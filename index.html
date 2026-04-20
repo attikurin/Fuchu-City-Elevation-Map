@@ -2,7 +2,10 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff7e67" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>府中市 高低マップ｜3D地形・断面図・ハザード重ね合わせ</title>
   <meta name="description" content="東京都府中市のインタラクティブな標高（高低）マップ。2D/3D表示、任意地点の断面図、ハザードマップの重ね合わせに対応。" />
 
@@ -38,7 +41,7 @@
       --shadow-strong: 0 10px 30px rgba(179, 157, 219, 0.25);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       height: 100%;
@@ -46,6 +49,18 @@
       background: linear-gradient(135deg, var(--cream) 0%, #fef3ea 100%);
       color: var(--ink);
       overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+    /* iOSのセーフエリア対応 */
+    @supports (padding: env(safe-area-inset-top)) {
+      header.app-header {
+        padding-top: env(safe-area-inset-top);
+        height: calc(60px + env(safe-area-inset-top));
+      }
+      main.app-main {
+        top: calc(60px + env(safe-area-inset-top));
+      }
     }
 
     /* ===== Header ===== */
@@ -333,6 +348,7 @@
       left: 320px;
       right: 0;
       height: 320px;
+      z-index: 750;
       background: #fff;
       border-top: 3px solid var(--purple);
       box-shadow: 0 -8px 20px rgba(0,0,0,0.1);
@@ -403,40 +419,189 @@
       to { transform: rotate(360deg); }
     }
 
-    /* ===== Mobile ===== */
-    .mobile-toggle {
-      display: none;
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      z-index: 600;
-      background: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      color: var(--coral);
-      font-size: 1.1rem;
-      cursor: pointer;
-    }
-
+    /* =========================================================
+       📱 スマホ専用レイアウト（ボトムシート方式）
+       ========================================================= */
     @media (max-width: 768px) {
-      header.app-header h1 { font-size: 1rem; }
+      /* ヘッダー：コンパクト化 */
+      header.app-header {
+        height: 50px;
+        padding: 0 12px;
+      }
+      @supports (padding: env(safe-area-inset-top)) {
+        header.app-header {
+          height: calc(50px + env(safe-area-inset-top));
+        }
+        main.app-main {
+          top: calc(50px + env(safe-area-inset-top));
+        }
+      }
+      header.app-header h1 {
+        font-size: 0.95rem;
+        gap: 6px;
+      }
+      header.app-header h1 i { font-size: 1.1rem; }
       .header-sub { display: none; }
+      header.app-header > .header-sub:last-child { display: none; }
+      main.app-main {
+        top: 50px;
+        flex-direction: column;
+      }
+
+      /* サイドバー → ボトムシート化 */
       aside.sidebar {
         position: fixed;
-        top: 60px;
+        top: auto;
         left: 0;
+        right: 0;
         bottom: 0;
-        width: 280px;
-        transform: translateX(-100%);
-        transition: transform 0.3s;
+        width: 100%;
+        max-height: 75vh;
+        height: auto;
+        border-right: none;
+        border-top: 1px solid #f3e0d2;
+        border-radius: 18px 18px 0 0;
+        transform: translateY(calc(100% - 44px));
+        transition: transform 0.3s ease;
         z-index: 700;
+        padding: 0 14px 80px;
+        box-shadow: 0 -6px 20px rgba(0,0,0,0.12);
+        overscroll-behavior: contain;
       }
-      aside.sidebar.open { transform: translateX(0); }
-      .mobile-toggle { display: block; }
-      .cs-modal { left: 0; height: 260px; }
-      .info-box { top: 60px; right: 8px; min-width: 140px; padding: 8px 12px; }
+      aside.sidebar.open {
+        transform: translateY(0);
+        padding-top: 14px;
+      }
+      /* ドラッグハンドル */
+      aside.sidebar::before {
+        content: '';
+        position: sticky;
+        top: 0;
+        display: block;
+        width: 44px;
+        height: 4px;
+        margin: 10px auto 8px;
+        background: #d9c5b8;
+        border-radius: 2px;
+        z-index: 10;
+      }
+      /* ヘッダー部分（閉じている時も見える） */
+      .sidebar-handle {
+        display: flex !important;
+        position: sticky;
+        top: 0;
+        background: #fff;
+        padding: 2px 4px 10px;
+        margin: -10px -14px 10px;
+        border-radius: 18px 18px 0 0;
+        z-index: 9;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-family: 'M PLUS Rounded 1c', sans-serif;
+        font-weight: 700;
+        color: var(--coral);
+        font-size: 0.9rem;
+        cursor: pointer;
+        border-bottom: 1px solid #f3e0d2;
+      }
+      .sidebar-handle i { color: var(--orange); }
+
+      /* モバイル用FAB（メニュートグル） */
+      .mobile-toggle { display: none; }
+
+      /* 情報ボックス：上部中央・コンパクト */
+      .info-box {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        min-width: 0;
+        padding: 6px 10px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.75rem;
+        border-top-width: 2px;
+      }
+      .info-box .label {
+        display: none;
+      }
+      .info-box .value {
+        font-size: 0.9rem;
+        white-space: nowrap;
+      }
+      .info-box .coord {
+        margin: 0;
+        padding: 0;
+        border: none;
+        font-size: 0.7rem;
+        text-align: right;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* 断面図モーダル：全幅のボトムシート */
+      .cs-modal {
+        left: 0;
+        right: 0;
+        height: 55vh;
+        padding: 12px 14px;
+      }
+      .cs-modal-header { flex-wrap: wrap; gap: 6px; }
+      .cs-modal-header h3 { font-size: 0.9rem; }
+      .cs-stats {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        font-size: 0.72rem;
+        order: 3;
+        width: 100%;
+      }
+
+      /* パネルのマージン調整 */
+      .panel { padding: 12px; margin-bottom: 10px; }
+      .panel h3 { font-size: 0.88rem; }
+      .check-item { font-size: 0.82rem; padding: 6px 4px; min-height: 36px; }
+      .check-item input[type="checkbox"] { width: 22px; height: 22px; }
+      .btn { padding: 10px 8px; font-size: 0.8rem; min-height: 40px; }
+      .view-btn { padding: 12px 6px; min-height: 56px; font-size: 0.78rem; }
+
+      /* 断面図マーカーのタップ領域拡大 */
+      .cs-point { width: 28px; height: 28px; font-size: 0.9rem; }
+      .poi-marker { width: 32px; height: 32px; }
+      .poi-marker i { font-size: 14px; }
+
+      /* クレジットを小さく */
+      .credits { font-size: 0.65rem; padding: 6px; }
+
+      /* MapLibreコントロールをタッチサイズに */
+      .maplibregl-ctrl-group button,
+      .leaflet-control-zoom a {
+        width: 36px !important;
+        height: 36px !important;
+        line-height: 36px !important;
+      }
+    }
+
+    /* PC時はハンドルを隠す */
+    .sidebar-handle { display: none; }
+
+    /* 横向きスマホ対応 */
+    @media (max-width: 768px) and (orientation: landscape) {
+      aside.sidebar { max-height: 90vh; }
+      .cs-modal { height: 70vh; }
+      .info-box { font-size: 0.7rem; }
+    }
+
+    /* 小型スマホ (iPhone SE など) */
+    @media (max-width: 380px) {
+      header.app-header h1 { font-size: 0.85rem; }
+      .panel { padding: 10px; }
+      .info-box { font-size: 0.7rem; padding: 5px 8px; }
+      .info-box .value { font-size: 0.82rem; }
     }
 
     /* Map attribution */
@@ -547,9 +712,13 @@
 
 <main class="app-main">
 
-  <button class="mobile-toggle" id="mobileToggle" aria-label="メニュー"><i class="fa-solid fa-bars"></i></button>
-
   <aside class="sidebar" id="sidebar">
+
+    <!-- スマホ用ドラッグハンドル -->
+    <div class="sidebar-handle" id="sidebarHandle">
+      <i class="fa-solid fa-sliders"></i>
+      <span>メニュー（タップで開閉）</span>
+    </div>
 
     <!-- View Mode -->
     <div class="panel">
@@ -719,9 +888,11 @@
     <div id="map2d"></div>
     <div id="map3d"></div>
 
-    <div class="info-box">
-      <div class="label"><i class="fa-solid fa-location-crosshairs"></i> マウス位置の標高</div>
-      <div class="value" id="elevValue">-- m</div>
+    <div class="info-box" id="infoBox">
+      <div>
+        <div class="label"><i class="fa-solid fa-location-crosshairs"></i> 標高</div>
+        <div class="value" id="elevValue">-- m</div>
+      </div>
       <div class="coord" id="coordValue">緯度: -- / 経度: --</div>
     </div>
 
@@ -1061,15 +1232,30 @@ const elevValueEl = document.getElementById('elevValue');
 const coordValueEl = document.getElementById('coordValue');
 let elevDebounce = null;
 
-map2d.on('mousemove', (e) => {
-  const { lat, lng } = e.latlng;
-  coordValueEl.textContent = `緯度: ${lat.toFixed(5)} / 経度: ${lng.toFixed(5)}`;
+function updateInfoBox(lat, lng) {
+  coordValueEl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   if (elevDebounce) clearTimeout(elevDebounce);
   elevDebounce = setTimeout(async () => {
     const elev = await getElevation(lat, lng);
     elevValueEl.textContent = elev !== null ? `${elev.toFixed(1)} m` : '-- m';
   }, 250);
+}
+
+// PC: マウス移動で更新
+map2d.on('mousemove', (e) => {
+  if (isMobileDevice()) return;
+  updateInfoBox(e.latlng.lat, e.latlng.lng);
 });
+// スマホ: 地図の中心座標を常に追跡
+map2d.on('move', () => {
+  if (!isMobileDevice()) return;
+  const c = map2d.getCenter();
+  updateInfoBox(c.lat, c.lng);
+});
+// モバイル判定関数（JS側）
+function isMobileDevice() {
+  return window.innerWidth <= 768;
+}
 
 // =======================
 // 不透明度スライダー
@@ -1460,19 +1646,25 @@ function init3D() {
   });
 
   map3d.on('mousemove', (e) => {
-    const lat = e.lngLat.lat, lng = e.lngLat.lng;
-    coordValueEl.textContent = `緯度: ${lat.toFixed(5)} / 経度: ${lng.toFixed(5)}`;
-    if (elevDebounce) clearTimeout(elevDebounce);
-    elevDebounce = setTimeout(async () => {
-      const elev = await getElevation(lat, lng);
-      elevValueEl.textContent = elev !== null ? `${elev.toFixed(1)} m` : '-- m';
-    }, 250);
+    if (isMobileDevice()) return;
+    updateInfoBox(e.lngLat.lat, e.lngLat.lng);
   });
 
   // 3Dマップでも断面図の2点指定を可能に
   map3d.on('click', (e) => {
+    if (isMobile()) sidebarEl.classList.remove('open');
     if (csPoints.length >= 2) return;
     addCSPoint(e.lngLat.lat, e.lngLat.lng);
+  });
+
+  // 3Dマップでもモバイル時は中心座標を情報ボックスに反映
+  map3d.on('move', () => {
+    if (!isMobileDevice()) return;
+    const c = map3d.getCenter();
+    updateInfoBox(c.lat, c.lng);
+  });
+  map3d.on('movestart', () => {
+    if (isMobile()) sidebarEl.classList.remove('open');
   });
 }
 
@@ -1554,16 +1746,46 @@ function showLoading(text) {
 function hideLoading() { loadingEl.classList.remove('visible'); }
 
 // =======================
-// モバイルトグル
+// モバイル：ボトムシート開閉
 // =======================
-const mobileToggleBtn = document.getElementById('mobileToggle');
 const sidebarEl = document.getElementById('sidebar');
-mobileToggleBtn.addEventListener('click', () => {
+const sidebarHandle = document.getElementById('sidebarHandle');
+
+function isMobile() { return window.innerWidth <= 768; }
+
+// ハンドルタップで開閉
+sidebarHandle.addEventListener('click', () => {
   sidebarEl.classList.toggle('open');
 });
+
+// スワイプで開閉（タッチジェスチャー）
+let touchStartY = 0;
+let touchCurrentY = 0;
+let touchStartTime = 0;
+sidebarHandle.addEventListener('touchstart', (e) => {
+  touchStartY = e.touches[0].clientY;
+  touchStartTime = Date.now();
+}, { passive: true });
+sidebarHandle.addEventListener('touchmove', (e) => {
+  touchCurrentY = e.touches[0].clientY;
+}, { passive: true });
+sidebarHandle.addEventListener('touchend', () => {
+  const delta = touchCurrentY - touchStartY;
+  const dt = Date.now() - touchStartTime;
+  if (Math.abs(delta) > 30 && dt < 500) {
+    if (delta < 0) sidebarEl.classList.add('open');    // 上スワイプ → 開く
+    else sidebarEl.classList.remove('open');           // 下スワイプ → 閉じる
+  }
+  touchStartY = touchCurrentY = 0;
+});
+
 // マップ操作時にモバイルサイドバーを自動で閉じる
-map2d.on('click movestart', () => {
-  if (window.innerWidth <= 768) sidebarEl.classList.remove('open');
+map2d.on('movestart', () => {
+  if (isMobile()) sidebarEl.classList.remove('open');
+});
+// 断面図を開いたときもサイドバーを閉じる（重ならないように）
+map2d.on('click', () => {
+  if (isMobile()) sidebarEl.classList.remove('open');
 });
 
 // =======================
